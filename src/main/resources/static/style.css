@@ -1,0 +1,88 @@
+/* Self-contained (no web fonts or CDNs: the demo VM may have no internet). Large and high-contrast for a projector. */
+:root {
+    color-scheme: light;
+    --bg: #f7f7f8;
+    --surface: #ffffff;
+    --ink: #111827;
+    --ink-2: #374151;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --accent: #4f46e5;
+    --accent-dark: #4338ca;
+    --danger: #b42318;
+    --danger-soft: #fef3f2;
+    --ok: #067647;
+    --ok-soft: #ecfdf3;
+    --radius: 12px;
+    --font: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 var(--font); -webkit-font-smoothing: antialiased; }
+a { color: var(--accent); text-decoration: none; font-weight: 600; }
+a:hover { text-decoration: underline; }
+
+.mark { width: 36px; height: 36px; border-radius: 10px; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: .95rem; letter-spacing: .02em; flex: none; }
+.brand { display: flex; align-items: center; gap: .7rem; font-weight: 650; font-size: 1.1rem; }
+.pill { display: inline-flex; align-items: center; gap: .35rem; padding: .15rem .65rem; border-radius: 999px; font-size: .8rem; font-weight: 600; white-space: nowrap; }
+.pill.version { font-family: var(--mono); background: #f3f4f6; color: var(--ink-2); border: 1px solid var(--line); }
+
+/* ---------- sign-in / register: split screen ---------- */
+.auth { min-height: 100%; display: grid; grid-template-columns: minmax(380px, 5fr) 7fr; }
+.auth-side {
+    background: radial-gradient(1200px 600px at -10% 110%, rgba(79, 70, 229, .55), transparent 60%),
+                radial-gradient(800px 500px at 120% -10%, rgba(56, 189, 248, .25), transparent 60%), var(--ink);
+    color: #fff; padding: 3rem; display: flex; flex-direction: column;
+}
+.auth-side .brand { color: #fff; }
+.auth-side .pitch { margin: auto 0; max-width: 420px; }
+.auth-side h1 { font-size: 2.4rem; line-height: 1.15; letter-spacing: -.02em; margin: 0 0 1rem; font-weight: 700; }
+.auth-side p { color: rgba(255, 255, 255, .72); margin: 0; font-size: 1.05rem; }
+.auth-side .foot { display: flex; align-items: center; gap: .75rem; color: rgba(255, 255, 255, .6); font-size: .85rem; }
+.auth-side .pill.version { background: rgba(255, 255, 255, .08); color: #fff; border-color: rgba(255, 255, 255, .18); }
+
+.auth-main { display: grid; place-items: center; padding: 3rem 1.5rem; background: var(--surface); }
+.auth-box { width: 100%; max-width: 400px; }
+.auth-box h2 { font-size: 1.9rem; letter-spacing: -.02em; margin: 0 0 .35rem; }
+.auth-box .lead { color: var(--muted); margin: 0 0 2rem; }
+.auth-box .switch { margin: 1.75rem 0 0; color: var(--muted); text-align: center; }
+
+form { display: grid; gap: 1.1rem; }
+.field { display: grid; gap: .4rem; }
+.field label { font-size: .9rem; font-weight: 600; color: var(--ink-2); }
+input {
+    font: inherit; padding: .8rem .95rem; border: 1px solid #d1d5db; border-radius: 10px; background: #fff; color: var(--ink);
+    transition: border-color .15s, box-shadow .15s;
+}
+input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px rgba(79, 70, 229, .15); }
+button, .button {
+    font: inherit; font-weight: 600; padding: .85rem 1rem; border-radius: 10px; border: 1px solid transparent; cursor: pointer;
+    background: var(--ink); color: #fff; text-align: center; display: inline-block; text-decoration: none; transition: background .15s;
+}
+button:hover, .button:hover { background: #1f2937; text-decoration: none; }
+button:focus-visible, .button:focus-visible { outline: none; box-shadow: 0 0 0 4px rgba(79, 70, 229, .25); }
+button.ghost, .button.ghost { background: transparent; color: var(--ink-2); border-color: var(--line); padding: .55rem .9rem; font-size: .9rem; }
+button.ghost:hover, .button.ghost:hover { background: #f3f4f6; }
+button[disabled] { opacity: .6; cursor: default; }
+
+.alert { padding: .75rem 1rem; border-radius: 10px; font-size: .95rem; font-weight: 500; margin: 0 0 1.25rem; }
+.alert.ok { background: var(--ok-soft); color: var(--ok); }
+.alert.err { background: var(--danger-soft); color: var(--danger); }
+.welcome { text-align: center; }
+.welcome .avatar { margin: 0 auto 1rem; width: 64px; height: 64px; font-size: 1.4rem; }
+
+@media (max-width: 860px) {
+    .auth { grid-template-columns: 1fr; }
+    .auth-side { padding: 1.5rem; }
+    .auth-side .pitch { margin: 2rem 0 1rem; }
+    .auth-side h1 { font-size: 1.8rem; }
+}
+
+.avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: .85rem; flex: none; }
+
+/* ---------- message pages (no-JavaScript fallback) ---------- */
+.message { min-height: 100%; display: grid; place-items: center; padding: 2rem; }
+.message .box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 2.25rem; max-width: 440px; width: 100%; text-align: center; }
+.message .brand { justify-content: center; margin-bottom: 1.5rem; }
+.message .msg { font-size: 1.15rem; margin: 0 0 1.5rem; }

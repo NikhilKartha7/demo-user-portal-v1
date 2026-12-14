@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sign in · User Portal</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="auth">
+    <aside class="auth-side">
+        <div class="brand"><span class="mark" aria-hidden="true">UP</span>User Portal</div>
+        <div class="pitch">
+            <h1>Good to see you again.</h1>
+            <p>Sign in to pick up where you left off.</p>
+        </div>
+        <div class="foot"><span class="pill version" data-version>v…</span>Demo app · use made-up details only</div>
+    </aside>
+
+    <main class="auth-main">
+        <div class="auth-box" id="signin">
+            <h2>Welcome back</h2>
+            <p class="lead">Sign in to your account.</p>
+            <div id="alert" role="status" hidden></div>
+            <form method="post" action="/login">
+                <div class="field">
+                    <label for="username">Username</label>
+                    <input id="username" name="username" required maxlength="50" autocomplete="username" autofocus>
+                </div>
+                <div class="field">
+                    <label for="password">Password</label>
+                    <!-- DELIBERATELY INSECURE (v1.0.0): the password is shown as it is typed -->
+                    <input id="password" name="password" type="text" required maxlength="50" autocomplete="off" spellcheck="false">
+                </div>
+                <button>Sign in</button>
+            </form>
+            <p class="switch">New here? <a href="/register">Create an account</a></p>
+        </div>
+
+        <div class="auth-box welcome" id="welcome" hidden>
+            <div class="avatar" id="welcome-avatar" style="background: var(--accent)"></div>
+            <h2 id="welcome-title"></h2>
+            <p class="lead">You're signed in.</p>
+            <form method="post" action="/logout"><button class="ghost">Sign out</button></form>
+        </div>
+    </main>
+</div>
+
+<script src="/app.js"></script>
+<script>
+    const form = document.querySelector('#signin form');
+    const alertBox = document.getElementById('alert');
+
+    const registered = new URLSearchParams(location.search).get('registered');
+    if (registered) {
+        showAlert(alertBox, 'ok', 'Account created. Sign in to continue.');
+        form.username.value = registered;
+        form.password.focus();
+    }
+
+    form.addEventListener('submit', e => {
+        e.preventDefault();
+        submit(form, async res => {
+            if (!res.ok) { showAlert(alertBox, 'err', await messageOf(res)); form.password.value = ''; return; }
+            const name = form.username.value.trim();
+            document.getElementById('welcome-avatar').textContent = name.slice(0, 2).toUpperCase();
+            document.getElementById('welcome-title').textContent = 'Hello, ' + name;
+            document.getElementById('signin').hidden = true;
+            document.getElementById('welcome').hidden = false;
+        });
+    });
+</script>
+</body>
+</html>
