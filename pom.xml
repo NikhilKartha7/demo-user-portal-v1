@@ -14,7 +14,7 @@
 
     <groupId>com.demo</groupId>
     <artifactId>demo-user-portal</artifactId>
-    <version>1.0.0.1</version>
+    <version>1.0.0</version>
     <name>demo-user-portal</name>
     <description>Deliberately vulnerable demo app for VM Patcher. Not for real use.</description>
 
@@ -41,10 +41,6 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.security</groupId>
-            <artifactId>spring-security-crypto</artifactId>
         </dependency>
     </dependencies>
 
