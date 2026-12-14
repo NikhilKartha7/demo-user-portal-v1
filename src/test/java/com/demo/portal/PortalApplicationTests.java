@@ -87,22 +87,20 @@ class PortalApplicationTests {
         mvc.perform(get("/admin")).andExpect(status().isNotFound());
     }
 
-    /** v1.0.0 is deliberately vulnerable: the password fields show what is typed. v1.1.0 flips this to masked. */
     @Test
-    void v1_0_0_passwordFieldsAreNotMasked() throws Exception {
+    void passwordFieldsAreMasked() throws Exception {
         for (String page : new String[] {"/index.html", "/register.html"}) {
             mvc.perform(get(page))
                     .andExpect(status().isOk())
-                    .andExpect(content().string(Matchers.containsString("name=\"password\" type=\"text\"")))
-                    .andExpect(content().string(Matchers.not(Matchers.containsString("type=\"password\""))));
+                    .andExpect(content().string(Matchers.containsString("name=\"password\" type=\"password\"")))
+                    .andExpect(content().string(Matchers.not(Matchers.containsString("type=\"text\""))));
         }
     }
 
-    /** v1.0.0 also stores passwords as typed (not shown anywhere in the UI). */
     @Test
-    void v1_0_0_storesPlainTextPasswords() throws Exception {
+    void storesHashedPasswords() throws Exception {
         register("frank_demo", "fake-pass-6");
         String stored = jdbc.queryForObject("SELECT password FROM users WHERE username = ?", String.class, "frank_demo");
-        assertThat(stored).isEqualTo("fake-pass-6");
+        assertThat(stored).startsWith("$2a$");
     }
 }
