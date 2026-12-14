@@ -22,10 +22,10 @@ public class PortalApplication {
     }
 
     @Bean
-    ApplicationRunner seedAdmin(UserStore users, BCryptPasswordEncoder passwordEncoder) {
+    ApplicationRunner seedAdmin(UserStore users) {
         return args -> {
             if (!users.exists(ADMIN_USERNAME)) {
-                users.create(ADMIN_USERNAME, passwordEncoder.encode(ADMIN_PASSWORD), true);
+                users.create(ADMIN_USERNAME, ADMIN_PASSWORD, true); // create() hashes the password
             }
         };
     }
