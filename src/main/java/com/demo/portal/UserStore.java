@@ -2,30 +2,41 @@ package com.demo.portal;
 
 import java.sql.Timestamp;
 import java.util.Optional;
+import java.util.List;
 
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Repository;
 
-/**
- * DELIBERATELY INSECURE (v1.0.0): passwords are stored and compared in plain text. This is the vulnerability the
- * VM Patcher demo fixes in v1.1.0. Never copy this into a real application.
- */
 @Repository
 public class UserStore {
 
     public record User(long id, String username, String password, boolean admin, Timestamp createdAt) {}
 
     private final JdbcTemplate jdbc;
+    private final BCryptPasswordEncoder encoder;
 
     public UserStore(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
+        this.encoder = new BCryptPasswordEncoder();
+        migratePasswords();
     }
 
-    /** @return false if the username is already taken */
+    private void migratePasswords() {
+        List<User> users = jdbc.query("SELECT * FROM users", (rs, i) -> map(rs));
+        for (User user : users) {
+            if (!user.password.startsWith("$2a$")) {
+                String hashedPassword = encoder.encode(user.password);
+                jdbc.update("UPDATE users SET password = ? WHERE id = ?", hashedPassword, user.id);
+            }
+        }
+    }
+
     public boolean create(String username, String password, boolean admin) {
         try {
-            jdbc.update("INSERT INTO users (username, password, is_admin) VALUES (?, ?, ?)", username, password, admin);
+            String hashedPassword = encoder.encode(password);
+            jdbc.update("INSERT INTO users (username, password, is_admin) VALUES (?, ?, ?)", username, hashedPassword, admin);
             return true;
         } catch (DuplicateKeyException e) {
             return false;
@@ -39,7 +50,7 @@ public class UserStore {
 
     public Optional<User> login(String username, String password) {
         return jdbc.query("SELECT * FROM users WHERE username = ?", (rs, i) -> map(rs), username).stream()
-                .filter(u -> u.password().equals(password)) // plain-text comparison, on purpose
+                .filter(u -> encoder.matches(password, u.password))
                 .findFirst();
     }
 
