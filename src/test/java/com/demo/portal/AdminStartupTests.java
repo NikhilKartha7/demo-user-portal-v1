@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.UUID;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.JdbcTest;
@@ -17,6 +18,11 @@ class AdminStartupTests {
 
     @Autowired UserStore users;
     @Autowired JdbcTemplate jdbc;
+
+    @BeforeEach
+    void clearUsers() {
+        jdbc.update("DELETE FROM users");
+    }
 
     @Test
     void startupWithoutPasswordReservesDisabledAdminUntilConfigured() throws Exception {
