@@ -4,12 +4,11 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 @SpringBootApplication
 public class PortalApplication {
 
-    // Fixed demo credentials, documented in the README. Not read from an env var: VM Patcher refuses
-    // secret-looking env var names.
     static final String ADMIN_USERNAME = "admin";
     static final String ADMIN_PASSWORD = "demo-admin-2026";
 
@@ -24,5 +23,10 @@ public class PortalApplication {
                 users.create(ADMIN_USERNAME, ADMIN_PASSWORD, true);
             }
         };
+    }
+
+    @Bean
+    BCryptPasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
     }
 }
