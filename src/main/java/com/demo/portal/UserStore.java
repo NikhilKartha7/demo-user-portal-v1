@@ -15,6 +15,9 @@ public class UserStore {
 
     public record User(long id, String username, String password, boolean admin, Timestamp createdAt) {}
 
+    // This is not a password or a valid bcrypt hash; it marks an account that cannot sign in.
+    private static final String DISABLED_PASSWORD = "!disabled";
+
     private final JdbcTemplate jdbc;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
@@ -43,16 +46,30 @@ public class UserStore {
 
     @Transactional
     public void migrateAndSeed(String adminUsername, String adminPassword) {
+        boolean configured = adminPassword != null && !adminPassword.isBlank();
         List<User> users = jdbc.query("SELECT * FROM users", (rs, i) -> map(rs));
         for (User user : users) {
-            if (!isBcryptHash(user.password())) {
-                String password = user.admin() && user.username().equals(adminUsername)
-                        ? adminPassword : user.password();
-                store(user.username(), password, user.admin(), user.id());
+            boolean seededAdmin = user.admin() && user.username().equals(adminUsername);
+            if (seededAdmin && DISABLED_PASSWORD.equals(user.password())) {
+                if (configured) {
+                    store(user.username(), adminPassword, true, user.id());
+                }
+            } else if (!isBcryptHash(user.password())) {
+                if (seededAdmin && !configured) {
+                    jdbc.update("UPDATE users SET password = ? WHERE id = ?", DISABLED_PASSWORD, user.id());
+                } else {
+                    String password = seededAdmin ? adminPassword : user.password();
+                    store(user.username(), password, user.admin(), user.id());
+                }
             }
         }
         if (!exists(adminUsername)) {
-            create(adminUsername, adminPassword, true);
+            if (configured) {
+                create(adminUsername, adminPassword, true);
+            } else {
+                jdbc.update("INSERT INTO users (username, password, is_admin) VALUES (?, ?, ?)",
+                        adminUsername, DISABLED_PASSWORD, true);
+            }
         }
     }
 
@@ -67,7 +84,7 @@ public class UserStore {
 
     public Optional<User> login(String username, String password) {
         return jdbc.query("SELECT * FROM users WHERE username = ?", (rs, i) -> map(rs), username).stream()
-                .filter(u -> encoder.matches(password, u.password()))
+                .filter(u -> isBcryptHash(u.password()) && encoder.matches(password, u.password()))
                 .findFirst();
     }
 

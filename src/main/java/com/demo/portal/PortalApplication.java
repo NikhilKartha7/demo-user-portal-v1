@@ -18,8 +18,8 @@ public class PortalApplication {
     @Bean
     ApplicationRunner seedAdmin(UserStore users, @Value("${portal.admin.password:}") String adminPassword) {
         return args -> {
-            if (adminPassword.isBlank() || adminPassword.length() > 50) {
-                throw new IllegalStateException("A nonblank administrator password of at most 50 characters must be configured.");
+            if (!adminPassword.isEmpty() && (adminPassword.isBlank() || adminPassword.length() > 50)) {
+                throw new IllegalStateException("An administrator password, if configured, must be nonblank and at most 50 characters.");
             }
             users.migrateAndSeed(ADMIN_USERNAME, adminPassword);
         };
