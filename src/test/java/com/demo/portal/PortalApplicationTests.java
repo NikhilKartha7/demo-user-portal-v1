@@ -8,20 +8,33 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.UUID;
+
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 class PortalApplicationTests {
 
+    private static final String ADMIN_PASSWORD = UUID.randomUUID().toString();
+
+    @DynamicPropertySource
+    static void properties(DynamicPropertyRegistry registry) {
+        registry.add("portal.admin.password", () -> ADMIN_PASSWORD);
+    }
+
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
+    @Autowired UserStore users;
 
     private void register(String user, String pass) throws Exception {
         mvc.perform(post("/register").param("username", user).param("password", pass)).andExpect(status().isCreated());
@@ -58,7 +71,7 @@ class PortalApplicationTests {
     void seededDemoAccountCanSignIn() throws Exception {
         mvc.perform(post("/login")
                         .param("username", PortalApplication.ADMIN_USERNAME)
-                        .param("password", PortalApplication.ADMIN_PASSWORD))
+                        .param("password", ADMIN_PASSWORD))
                 .andExpect(status().isOk());
     }
 
@@ -87,22 +100,38 @@ class PortalApplicationTests {
         mvc.perform(get("/admin")).andExpect(status().isNotFound());
     }
 
-    /** v1.0.0 is deliberately vulnerable: the password fields show what is typed. v1.1.0 flips this to masked. */
     @Test
-    void v1_0_0_passwordFieldsAreNotMasked() throws Exception {
+    void passwordFieldsAreMasked() throws Exception {
         for (String page : new String[] {"/index.html", "/register.html"}) {
             mvc.perform(get(page))
                     .andExpect(status().isOk())
-                    .andExpect(content().string(Matchers.containsString("name=\"password\" type=\"text\"")))
-                    .andExpect(content().string(Matchers.not(Matchers.containsString("type=\"password\""))));
+                    .andExpect(content().string(Matchers.containsString("name=\"password\" type=\"password\"")));
         }
     }
 
-    /** v1.0.0 also stores passwords as typed (not shown anywhere in the UI). */
     @Test
-    void v1_0_0_storesPlainTextPasswords() throws Exception {
+    void storesHashedPasswords() throws Exception {
         register("frank_demo", "fake-pass-6");
         String stored = jdbc.queryForObject("SELECT password FROM users WHERE username = ?", String.class, "frank_demo");
-        assertThat(stored).isEqualTo("fake-pass-6");
+        assertThat(stored).isNotEqualTo("fake-pass-6");
+        assertThat(new BCryptPasswordEncoder().matches("fake-pass-6", stored)).isTrue();
+    }
+
+    @Test
+    void migratesLegacyPasswordsOnlyOnceAndReplacesLegacyAdminPassword() {
+        String oldPassword = UUID.randomUUID().toString();
+        jdbc.update("INSERT INTO users (username, password, is_admin) VALUES (?, ?, ?)", "legacy_user", oldPassword, false);
+        jdbc.update("INSERT INTO users (username, password, is_admin) VALUES (?, ?, ?)", "legacy_admin", oldPassword, true);
+
+        users.migrateAndSeed("legacy_admin", ADMIN_PASSWORD);
+        String userHash = jdbc.queryForObject("SELECT password FROM users WHERE username = ?", String.class, "legacy_user");
+        String adminHash = jdbc.queryForObject("SELECT password FROM users WHERE username = ?", String.class, "legacy_admin");
+        assertThat(users.login("legacy_user", oldPassword)).isPresent();
+        assertThat(users.login("legacy_admin", ADMIN_PASSWORD)).isPresent();
+        assertThat(users.login("legacy_admin", oldPassword)).isEmpty();
+
+        users.migrateAndSeed("legacy_admin", ADMIN_PASSWORD);
+        assertThat(jdbc.queryForObject("SELECT password FROM users WHERE username = ?", String.class, "legacy_user")).isEqualTo(userHash);
+        assertThat(jdbc.queryForObject("SELECT password FROM users WHERE username = ?", String.class, "legacy_admin")).isEqualTo(adminHash);
     }
 }
